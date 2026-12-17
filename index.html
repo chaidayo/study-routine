@@ -101,6 +101,7 @@ dialog h3{margin:0 0 16px;font-size:1rem}
 .er{color:var(--er);font-size:.8rem;min-height:1.2em;margin:0 0 8px}
 .acts{display:flex;gap:8px}.acts button{flex:1;height:40px;border-radius:10px;font-weight:600;font-size:.88rem;border:1px solid var(--ln)}.acts .p{background:var(--ink);color:var(--bg);border-color:var(--ink);flex:1.6}
 .st{display:grid;gap:8px}.st button{height:40px;border:1px solid var(--ln);border-radius:10px;font-size:.86rem;font-weight:600;text-align:left;padding:0 14px}.st .w{color:var(--er);border-color:var(--er)}
+.bm{font-size:.8rem;color:var(--mt);margin:4px 0 0;min-height:1.2em;line-height:1.5}.bm.e{color:var(--er)}
 .tm{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(280px,calc(100vw - 28px));background:var(--sf);border:1px solid var(--ln);border-radius:16px;box-shadow:0 18px 44px -14px rgba(0,0,0,.3);padding:16px;display:none;z-index:20}
 .tm.on{display:block}
 .tm .md{display:flex;gap:4px;background:var(--hv);border-radius:10px;padding:3px;margin-bottom:12px}.tm .md button{flex:1;padding:6px 0;border-radius:8px;font-size:.8rem;font-weight:600;color:var(--mt)}.tm .md .on{background:var(--sf);color:var(--ink);box-shadow:var(--sh)}
@@ -184,7 +185,7 @@ dialog h3{margin:0 0 16px;font-size:1rem}
 <div class="tw" id="tw" role="status" aria-live="polite"></div>
 <dialog id="sd">
   <h3>設定</h3>
-  <div class="st"><button id="sn" role="switch"></button><button id="rs">サンプルデータに戻す</button><button class="w" id="rc">全データを削除</button></div>
+  <div class="st"><button id="sn" role="switch"></button><button id="bx">データを書き出し（バックアップ）</button><button id="bi">データを読み込み（復元）</button><button id="rs">サンプルデータに戻す</button><button class="w" id="rc">全データを削除</button><input type="file" id="bf" accept=".json,application/json" hidden><p class="bm" id="bm" role="status"></p></div>
   <div class="acts" style="margin-top:16px"><button id="sx">閉じる</button></div>
 </dialog>
 
@@ -428,6 +429,57 @@ $('ts').addEventListener('click',function(){
   T.run=true;T.end=Date.now()+T.left*1000;
   T.iv=setInterval(function(){T.left=Math.max(0,(T.end-Date.now())/1000);if(T.left<=0){tstop();T.left=T.len;tone()}tshow()},250);tshow();
 });
+
+/* backup & restore */
+var pend=null,pendTimer=0;
+function bmsg(t,e){var m=$('bm');m.textContent=t;m.className='bm'+(e?' e':'')}
+function resetBi(){var b=$('bi');b.textContent='データを読み込み（復元）';b.classList.remove('w')}
+function exportData(){
+  var o={app:'quota',version:1,exportedAt:new Date().toISOString(),data:{tasks:S.tasks,streak:S.streak,last:S.last,theme:S.theme,ms:S.ms,log:S.log,snd:S.snd,rec:S.rec,sample:S.sample}};
+  try{
+    var blob=new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='quota-backup-'+today()+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},3000);
+    bmsg('バックアップを書き出しました（'+S.tasks.length+'項目）');
+  }catch(e){bmsg('書き出しに失敗しました',1)}
+}
+function parseBackup(txt){
+  var j;try{j=JSON.parse(txt)}catch(e){throw new Error('JSONとして読み取れませんでした。書き出したバックアップファイルを選んでください。')}
+  var p=j&&j.data?j.data:j;
+  if(!p||typeof p!=='object'||!Array.isArray(p.tasks))throw new Error('このアプリのバックアップファイルではありません。');
+  var ok=p.tasks.every(function(t){return t&&typeof t==='object'&&typeof t.id==='string'&&typeof t.name==='string'&&typeof t.unit==='string'&&Array.isArray(t.rest)&&(t.type==='d'?isFinite(t.goal):(isFinite(t.total)&&typeof t.due==='string'))});
+  if(!ok||(p.rec!=null&&typeof p.rec!=='object')||(p.ms!=null&&typeof p.ms!=='object'))throw new Error('データの形式が正しくありません。');
+  return p;
+}
+function applyBackup(p){
+  S.tasks=p.tasks.map(function(t){if(!COL[t.color])t.color='blue';return t});
+  S.streak=+p.streak||0;S.last=typeof p.last==='string'?p.last:'';
+  S.theme=(p.theme==='dark'||p.theme==='light')?p.theme:'';
+  S.ms=p.ms||{};S.log=Array.isArray(p.log)?p.log:[];S.snd=p.snd!==false;S.rec=p.rec||{};S.sample=p.sample===true;
+  prev={};armed='';ed=null;setTheme(S.theme);save();render();
+}
+$('bx').addEventListener('click',exportData);
+$('bi').addEventListener('click',function(){
+  if(pend){clearTimeout(pendTimer);var d=pend;pend=null;resetBi();try{applyBackup(d);bmsg('バックアップから復元しました（'+S.tasks.length+'項目）')}catch(e){bmsg('復元に失敗しました',1)}return}
+  $('bf').value='';$('bf').click();
+});
+$('bf').addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  if(f.size>8e6){bmsg('ファイルが大きすぎます（8MBまで）。',1);return}
+  var r=new FileReader();
+  r.onerror=function(){bmsg('ファイルを読み込めませんでした。',1)};
+  r.onload=function(){
+    try{
+      pend=parseBackup(String(r.result));
+      var b=$('bi');b.textContent='上書きして復元する（'+pend.tasks.length+'項目）';b.classList.add('w');
+      bmsg('現在のデータはすべて上書きされます。よろしければ、もう一度ボタンを押してください。');
+      clearTimeout(pendTimer);pendTimer=setTimeout(function(){pend=null;resetBi();bmsg('')},10000);
+    }catch(e){pend=null;resetBi();bmsg(e.message,1)}
+  };
+  r.readAsText(f);
+});
+$('sd').addEventListener('close',function(){clearTimeout(pendTimer);pend=null;resetBi();bmsg('')});
 
 document.querySelectorAll('[data-ic]').forEach(function(e){e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic,e.classList.contains('add')?16:18)||'')});
 load();setTheme(S.theme);render();tshow();
