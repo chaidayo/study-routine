@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quota</title>
+<meta name="claude:search" content="勉強や宿題の残り量と締切日、休む曜日から、今日のノルマを自動計算する静かなデザインの進捗管理ツール。今日の進捗リング、連続実施日数、マイルストーンと実施履歴、集中タイマー、ライト/ダーク切り替えを備える。Linearのようなミニマルなスタディプランナー。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fafafa;--sf:#fff;--ink:#1b1d21;--mt:#6e737c;--ln:#e7e8eb;--hv:#f2f3f5;--sh:0 1px 2px rgba(20,22,28,.04);--er:#b4443c;--ez:cubic-bezier(.22,.8,.3,1);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--sf:#161920;--ink:#e8eaee;--mt:#8a909b;--ln:#272b34;--hv:#1d2129;--sh:0 1px 2px rgba(0,0,0,.3);--er:#e07a72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1115;--sf:#161920;--ink:#e8eaee;--mt:#8a909b;--ln:#272b34;--hv:#1d2129;--sh:0 1px 2px rgba(0,0,0,.3);--er:#e07a72;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans","Noto Sans JP",system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1.55;-webkit-text-size-adjust:100%;transition:background .3s var(--ez),color .3s var(--ez)}
+.wrap{max-width:980px;margin:0 auto;padding:20px 20px 120px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ic{flex:none;display:block}
+[hidden]{display:none!important}
+.grid h4{grid-column:1/-1;margin:10px 0 0}
+.bar{flex-wrap:wrap}.cal{max-width:560px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.ch b{font-size:.95rem;font-weight:600}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cw{text-align:center;font-size:.72rem;color:var(--mt);font-weight:500;padding-bottom:2px}
+.cd{position:relative;aspect-ratio:1;border:1px solid var(--ln);border-radius:10px;background:var(--sf);display:grid;place-items:center;font-size:.85rem;font-weight:500;color:var(--ink);padding:0;transition:border-color .2s var(--ez)}.cd span{position:relative}
+.cd::before,.lgd i::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--ac);opacity:var(--o,0);transition:opacity .3s}
+.l1{--o:.16}.l2{--o:.32}.l3{--o:.55}.l4{--o:.85}.cd.l4{color:var(--bg)}
+.cd:hover:not(:disabled){border-color:var(--mt)}.cd.td{border-color:var(--ink)}.cd.sel{box-shadow:0 0 0 2px var(--ink)}.cd:disabled{opacity:.35;cursor:default}
+.lgd{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:10px 0 18px;font-size:.72rem;color:var(--mt)}.lgd i{position:relative;width:14px;height:14px;border-radius:4px;border:1px solid var(--ln)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.dh b{font-size:1rem;font-weight:600}.dh span{font-size:.8rem;color:var(--mt)}
+.lg small{color:var(--mt);font-weight:500}
+.smp{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.84rem;color:var(--mt)}.smp button{height:32px;padding:0 12px;border:1px solid var(--ln);border-radius:9px;font-size:.8rem;font-weight:600;color:var(--ink)}.smp button:hover{background:var(--hv)}
+.site{margin-top:56px;padding-top:28px;border-top:1px solid var(--ln);display:grid;gap:28px;font-size:.84rem}
+.site h5{margin:0 0 10px;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mt);font-weight:600}
+.rg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rc{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:14px;transition:border-color .2s var(--ez)}.rc:hover{border-color:var(--mt)}
+.rc b{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:.88rem}.rc .d{display:block;color:var(--mt);font-size:.78rem;margin-top:4px}
+.ex{color:var(--mt);display:inline-flex}.ex svg{width:14px;height:14px}
+.site .note{font-size:.72rem;color:var(--mt);margin:8px 0 0}
+.ad{text-align:center}.ad:empty{display:none}.ad:not(:empty)::before{content:"Advertisement";display:block;font-size:.66rem;letter-spacing:.12em;color:var(--mt);margin-bottom:6px}
+.cr{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;color:var(--mt);font-size:.8rem}.cr a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ln)}.cr a:hover{border-color:var(--ink)}
+@media (max-width:700px){.rg{grid-template-columns:1fr}}
+.row select{flex:1.4;min-width:0;height:36px;border:1px solid var(--ln);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:.88rem;padding:0 8px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.brand{font-weight:700;font-size:1.05rem;letter-spacing:-.01em}
+.hb{display:flex;gap:4px}
+.ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--mt);transition:background .2s var(--ez),color .2s}
+.ib:hover{background:var(--hv);color:var(--ink)}
+.sum{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;background:var(--sf);border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh);margin-bottom:20px}
+.sum>div{padding:20px 22px;display:flex;align-items:center;gap:16px}.sum>div+div{border-left:1px solid var(--ln)}
+.lb{font-size:.78rem;color:var(--mt);font-weight:500;margin-bottom:2px}
+.v{font-size:1.5rem;font-weight:600;letter-spacing:-.02em;line-height:1.2}.v small{font-size:.78rem;font-weight:500;color:var(--mt);letter-spacing:.04em;margin-left:8px}
+.ring{position:relative;width:64px;height:64px;flex:none}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5;stroke-linecap:round}.ring .a{stroke:var(--ln)}.ring .b{stroke:var(--ink);transition:stroke-dashoffset .8s var(--ez)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:.9rem;font-weight:600}
+.tot{font-size:1.05rem;font-weight:600}.tot span{color:var(--mt);font-weight:500;font-size:.82rem;margin:0 10px 0 3px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.seg{display:inline-flex;background:var(--hv);border-radius:10px;padding:3px}
+.seg button{padding:6px 14px;border-radius:8px;font-size:.85rem;font-weight:500;color:var(--mt);transition:all .2s var(--ez)}
+.seg button[aria-pressed=true]{background:var(--sf);color:var(--ink);box-shadow:var(--sh)}
+.add{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);border-radius:10px;padding:0 14px;height:38px;font-size:.85rem;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{--c:#4f7cc4;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:18px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:14px;transition:border-color .25s var(--ez)}
+.card:hover{border-color:var(--mt)}
+.hd{display:flex;gap:10px;align-items:flex-start}.dot{width:8px;height:8px;border-radius:50%;background:var(--c);margin-top:8px;flex:none}
+.nm{font-weight:600;font-size:.98rem;word-break:break-word;flex:1}.dd{font-size:.78rem;color:var(--mt);font-weight:500}
+.hd>div{flex:1;min-width:0}
+.chip{flex:none;font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--ln);color:var(--mt)}.chip.e{color:var(--er);border-color:var(--er)}
+.q .l{font-size:.78rem;color:var(--mt);font-weight:500}
+.q .n{font-size:2.6rem;font-weight:700;letter-spacing:-.04em;line-height:1.1}.q .u{font-size:.95rem;font-weight:500;color:var(--mt);margin-left:6px}
+.okr{display:flex;align-items:center;gap:8px;font-weight:600;font-size:1rem;color:var(--c);padding:6px 0}.okr small{color:var(--mt);font-weight:500;font-size:.78rem}
+.pb{height:4px;background:var(--hv);border-radius:99px;overflow:hidden}.pb i{display:block;height:100%;width:0;background:var(--c);border-radius:99px;transition:width .6s var(--ez)}
+.mt{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mt);margin-bottom:8px}.mt b{color:var(--ink);font-weight:600}
+.row{display:flex;gap:6px}
+.row button{height:36px;min-width:42px;padding:0 12px;border:1px solid var(--ln);border-radius:9px;font-size:.84rem;font-weight:600;transition:background .15s,transform .1s}
+.row button:hover{background:var(--hv)}.row button:active{transform:scale(.97)}
+.row .m{flex:1;background:var(--ink);color:var(--bg);border-color:var(--ink)}.row .m:hover{background:var(--ink);opacity:.88}
+.row input{flex:1;min-width:0;height:36px;border:1px solid var(--ln);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:.88rem;padding:0 10px;text-align:center}
+.ft{display:flex;justify-content:flex-end;gap:2px;margin:-6px -8px -8px}.ft .ib{width:32px;height:32px}.ft .x{width:auto;padding:0 10px;color:var(--er);font-size:.78rem;font-weight:600}
+.empty{grid-column:1/-1;text-align:center;color:var(--mt);padding:48px 16px;border:1px dashed var(--ln);border-radius:14px;font-size:.9rem}
+.ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:28px}
+.m1{border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:flex-start}
+.m1 .c{width:28px;height:28px;border-radius:50%;border:1px solid var(--ln);display:grid;place-items:center;flex:none;color:var(--mt)}
+.m1 b{display:block;font-size:.88rem;font-weight:600}.m1 small{color:var(--mt);font-size:.76rem}
+.m1.on{border-color:var(--ac)}.m1.on .c{background:var(--ac);color:#fff;border-color:var(--ac)}.m1:not(.on){opacity:.5}
+h4{margin:20px 0 6px;font-size:.8rem;color:var(--mt);font-weight:600}
+.lg{list-style:none;margin:0;padding:0;background:var(--sf);border:1px solid var(--ln);border-radius:12px}
+.lg li{display:flex;gap:14px;padding:10px 16px;font-size:.88rem;align-items:center}.lg li+li{border-top:1px solid var(--ln)}
+.lg time{color:var(--mt);font-size:.78rem;width:42px;flex:none}.lg li div{flex:1;min-width:0;word-break:break-word}.lg li b{font-weight:600}
+dialog{border:1px solid var(--ln);border-radius:16px;background:var(--sf);color:var(--ink);padding:22px;width:min(420px,calc(100vw - 24px));box-shadow:0 24px 60px -20px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,12,16,.45)}
+dialog h3{margin:0 0 16px;font-size:1rem}
+.f{margin-bottom:14px}.f label,.f .lb{display:block;font-size:.76rem;color:var(--mt);font-weight:500;margin-bottom:5px}
+.f input,.f select{width:100%;height:40px;font:inherit;font-size:.92rem;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:9px;padding:0 12px}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{min-width:38px;height:36px;border:1px solid var(--ln);border-radius:9px;font-size:.84rem;font-weight:600;transition:all .15s}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw button{width:28px;min-width:0;height:28px;border-radius:50%;border:2px solid var(--sf);box-shadow:0 0 0 1px var(--ln)}.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.er{color:var(--er);font-size:.8rem;min-height:1.2em;margin:0 0 8px}
+.acts{display:flex;gap:8px}.acts button{flex:1;height:40px;border-radius:10px;font-weight:600;font-size:.88rem;border:1px solid var(--ln)}.acts .p{background:var(--ink);color:var(--bg);border-color:var(--ink);flex:1.6}
+.st{display:grid;gap:8px}.st button{height:40px;border:1px solid var(--ln);border-radius:10px;font-size:.86rem;font-weight:600;text-align:left;padding:0 14px}.st .w{color:var(--er);border-color:var(--er)}
+.tm{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(280px,calc(100vw - 28px));background:var(--sf);border:1px solid var(--ln);border-radius:16px;box-shadow:0 18px 44px -14px rgba(0,0,0,.3);padding:16px;display:none;z-index:20}
+.tm.on{display:block}
+.tm .md{display:flex;gap:4px;background:var(--hv);border-radius:10px;padding:3px;margin-bottom:12px}.tm .md button{flex:1;padding:6px 0;border-radius:8px;font-size:.8rem;font-weight:600;color:var(--mt)}.tm .md .on{background:var(--sf);color:var(--ink);box-shadow:var(--sh)}
+.tm .t{font-size:2.8rem;font-weight:600;text-align:center;letter-spacing:-.03em;line-height:1.15}
+.tm .pb{margin:10px 0 14px}.tm .pb i{background:var(--ink);transition:width .3s linear}
+.tm .row button{flex:1}
+.tw{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:60;display:grid;gap:8px;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast{min-width:210px;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-left:2px solid var(--ac);border-radius:12px;padding:12px 16px;box-shadow:0 14px 34px -14px rgba(0,0,0,.35);animation:ti 4.2s var(--ez) forwards}
+.toast small{display:block;font-size:.64rem;letter-spacing:.14em;color:var(--ac);font-weight:700}.toast b{display:block;font-size:.92rem;font-weight:600;margin:1px 0}.toast span{font-size:.76rem;color:var(--mt)}
+@keyframes ti{0%{opacity:0;transform:translateX(28px)}8%,88%{opacity:1;transform:none}100%{opacity:0;transform:translateX(28px)}}
+:root{--ac:#4f7cc4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ac:#7ea6e6}}
+:root[data-theme="dark"]{--ac:#7ea6e6}
+.m1,.sum{position:relative;overflow:hidden}.m1{transition:border-color .6s var(--ez)}
+.m1.fx::after,.sum.sw::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(110,150,220,.24) 50%,transparent 70%);transform:translateX(-120%);animation:sw 1.4s var(--ez) 1 forwards;pointer-events:none}
+@keyframes sw{to{transform:translateX(120%)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none!important;opacity:1}.m1.fx::after,.sum.sw::after{display:none}}
+@media (max-width:700px){.wrap{padding:16px 14px 120px}.sum{grid-template-columns:1fr}.sum>div+div{border-left:0;border-top:1px solid var(--ln)}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">Quota</div>
+  <div class="hb"><button class="ib" id="tmBtn" aria-label="集中タイマー" data-ic="timer"></button><button class="ib" id="thBtn" aria-label="テーマ切り替え"></button><button class="ib" id="stBtn" aria-label="設定" data-ic="more"></button></div>
+</header>
+<section class="sum">
+  <div><div class="ring"><svg viewBox="0 0 64 64"><circle class="a" cx="32" cy="32" r="28"/><circle class="b" id="fg" cx="32" cy="32" r="28" stroke-dasharray="175.93" stroke-dashoffset="175.93"/></svg><b id="pc">0%</b></div><div><div class="lb">今日の進捗</div><div class="v" id="cl"></div></div></div>
+  <div><div><div class="lb">連続実施</div><div class="v"><span id="sk">0</span><small>DAYS STREAK</small></div><div class="lb" id="nx" style="margin:4px 0 0"></div></div></div>
+  <div><div><div class="lb">累計完了</div><div class="tot" id="tot"></div></div></div>
+</section>
+<div class="smp" id="smp" hidden><span>サンプルデータを表示中です</span><button id="smpb">サンプルを削除して開始</button></div>
+<div class="bar">
+  <div class="seg" id="seg"><button data-v="t" aria-pressed="true">今日</button><button data-v="c" aria-pressed="false">日付記録</button><button data-v="r" aria-pressed="false">マイルストーン</button></div>
+  <button class="add" id="addBtn"><span data-ic="plus"></span>追加</button>
+</div>
+<div class="seg" id="flt" style="margin-bottom:14px"><button data-f="a" aria-pressed="true">すべて</button><button data-f="n" aria-pressed="false">締切あり</button><button data-f="d" aria-pressed="false">毎日ルーティン</button></div>
+<div class="grid" id="list"></div>
+<div id="rec" hidden></div>
+<div id="cal" class="cal" hidden></div>
+<footer class="site">
+<!-- ========== Recommended / おすすめアイテム枠 ==========
+     各 <a> の href をアフィリエイトURLに、タイトルと説明文を書き換えてください。不要なカードはブロックごと削除でOK。 -->
+<section aria-label="Recommended">
+<h5>Recommended</h5>
+<div class="rg">
+<!-- item 01 --><a class="rc" href="https://example.com/item-1" target="_blank" rel="sponsored noopener noreferrer"><b>Item title 01<span class="ex" data-ic="ext"></span></b><span class="d">ここに紹介文を入力（参考書・ガジェットなど）。</span></a>
+<!-- item 02 --><a class="rc" href="https://example.com/item-2" target="_blank" rel="sponsored noopener noreferrer"><b>Item title 02<span class="ex" data-ic="ext"></span></b><span class="d">ここに紹介文を入力（集中・習慣化に役立つアイテム）。</span></a>
+<!-- item 03 --><a class="rc" href="https://example.com/item-3" target="_blank" rel="sponsored noopener noreferrer"><b>Item title 03<span class="ex" data-ic="ext"></span></b><span class="d">ここに紹介文を入力（学習に役立つアイテム）。</span></a>
+</div>
+<p class="note">リンクにはアフィリエイトを含む場合があります。</p>
+</section>
+<!-- ========== Ad Slot / ディスプレイ広告枠 ==========
+     Google AdSenseや忍者AdMaxの広告タグを1つだけ、下の <section> の中に貼り付けてください。
+     中身が空の間は枠ごと非表示で、レイアウトは崩れません（タグとコメント以外の空白や改行を入れないこと）。 -->
+<section class="ad" id="adSlot" aria-label="Advertisement"><!-- PASTE AD TAG HERE --></section>
+<!-- ========== Creator & Other Projects / 制作者リンク枠 ==========
+     名前と各 href を自分のものに差し替えてください。 -->
+<section class="cr" aria-label="Creator"><span>Created by <a href="https://example.com/" target="_blank" rel="noopener noreferrer">Your Name</a></span><a href="https://example.com/projects" target="_blank" rel="noopener noreferrer">Other Projects</a><a href="https://example.com/channel" target="_blank" rel="noopener noreferrer">Channel</a><a href="https://example.com/support" target="_blank" rel="noopener noreferrer">Support</a></section>
+</footer>
+</div>
+
+<div class="tm" id="tm" role="dialog" aria-label="集中タイマー">
+  <div class="md" id="md"><button data-m="1500" class="on">25分</button><button data-m="3000">50分</button><button data-m="300">5分</button></div>
+  <div class="t" id="tt">25:00</div><div class="pb"><i id="tb" style="width:0"></i></div>
+  <div class="row"><button class="m" id="ts">開始</button><button id="tr">リセット</button><button id="tx" aria-label="閉じる" data-ic="x"></button></div>
+</div>
+
+<dialog id="dg">
+  <h3 id="dh">項目を追加</h3>
+  <div class="seg" id="ty" style="margin-bottom:14px"><button data-t="n" aria-pressed="true">締切あり</button><button data-t="d" aria-pressed="false">毎日ルーティン</button></div>
+  <div class="f"><label for="mn" id="lmn">課題・教科名</label><input id="mn" maxlength="40" placeholder="例：数学ワーク" autocomplete="off"></div>
+  <div class="two f"><div><label for="mt" id="lmt">総量</label><input id="mt" type="number" inputmode="numeric" min="1" max="99999" placeholder="60"></div><div><label for="mu">単位</label><select id="mu"></select></div></div>
+  <div class="f" id="fdue"><label for="md2">締切日</label><input id="md2" type="date"></div>
+  <div class="f"><span class="lb" id="lrs">除外する曜日</span><div class="chips" id="mr"></div></div>
+  <div class="f"><span class="lb">アクセントカラー</span><div class="chips sw" id="mc"></div></div>
+  <p class="er" id="er" role="alert"></p>
+  <div class="acts"><button id="mx">キャンセル</button><button class="p" id="ms">保存</button></div>
+</dialog>
+<div class="tw" id="tw" role="status" aria-live="polite"></div>
+<dialog id="sd">
+  <h3>設定</h3>
+  <div class="st"><button id="sn" role="switch"></button><button id="rs">サンプルデータに戻す</button><button class="w" id="rc">全データを削除</button></div>
+  <div class="acts" style="margin-top:16px"><button id="sx">閉じる</button></div>
+</dialog>
+
+<script>
+(function(){
+var KEY='quota-v2',COL={blue:'#4f7cc4',teal:'#3f9a8a',sage:'#7a9a5a',amber:'#c2893a',rose:'#c4647a',violet:'#8068c4'};
+var UN=['ページ','問','単元','本','個','時間','回','分'],WD=['日','月','火','水','木','金','土'];
+var IC={plus:'<path d="M5 12h14M12 5v14"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',check:'<path d="M20 6 9 17l-5-5"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',chevl:'<path d="m15 18-6-6 6-6"/>',chevr:'<path d="m9 18 6-6-6-6"/>',ext:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'};
+function ic(n,s){s=s||18;return '<svg class="ic" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>'}
+var S={tasks:[],streak:0,last:'',theme:'',ms:{},log:[],snd:true,rec:{},sample:false},ed=null,mty='n',flt='a',selR=[],selC='blue',armed='',prev={},wasClear=false,view='t';
+var $=function(i){return document.getElementById(i)};
+var pad=function(n){return String(n).padStart(2,'0')};
+var fmt=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+var parse=function(s){var a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+var today=function(){return fmt(new Date())};
+var addD=function(n){var d=new Date();d.setDate(d.getDate()+n);return fmt(d)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+function mk(name,total,done,unit,due,rest,color){return{id:uid(),name:name,total:total,done:done,unit:unit,due:due,rest:rest,color:color,dayDate:today(),dayRem:total-done}}
+function mkd(name,goal,unit,rest,color){return{id:uid(),type:'d',name:name,goal:goal,unit:unit,rest:rest,color:color,done:0,today:0,dayDate:today(),rs:0,lastGoal:''}}
+function samples(){return[mk('数学 基礎問題精講',60,12,'問',addD(9),[0],'blue'),mk('英単語ターゲット',300,90,'個',addD(6),[],'teal'),mk('読書感想文',240,0,'ページ',addD(14),[0,6],'violet'),mkd('英語音読',1,'回',[],'sage'),mkd('筋トレ',30,'分',[0,6],'amber'),mkd('日記',1,'回',[],'rose')]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({tasks:S.tasks,streak:S.streak,last:S.last,theme:S.theme,ms:S.ms,log:S.log,snd:S.snd,rec:S.rec,sample:S.sample}))}catch(e){}}
+function load(){
+  var raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+  if(raw===null){S.tasks=samples();S.rec=sampleRec(S.tasks);S.sample=true;save();return}
+  try{var p=JSON.parse(raw);if(p&&Array.isArray(p.tasks)){S.tasks=p.tasks.map(function(t){if(!COL[t.color])t.color='blue';return t});S.streak=p.streak||0;S.last=p.last||'';S.theme=p.theme||'';S.ms=p.ms||p.badges||{};S.log=Array.isArray(p.log)?p.log:[];S.snd=p.snd!==false;S.rec=p.rec||{};S.sample=p.sample===true;if(!p.rec)S.log.forEach(function(o){if(o.k!=='p')return;var t=S.tasks.filter(function(x){return x.name===o.name})[0];if(t)recAdd(fmt(new Date(o.t)),t,o.n,0)})}}catch(e){}
+}
+function dleft(s){return Math.round((parse(s)-parse(today()))/864e5)}
+function wdays(t){var n=0,d=parse(today()),end=parse(t.due);for(var i=0;d<=end&&i<800;i++){if(t.rest.indexOf(d.getDay())<0)n++;d.setDate(d.getDate()+1)}return n}
+function roll(){var t0=today(),ch=false;S.tasks.forEach(function(t){if(t.dayDate!==t0){t.dayDate=t0;if(t.type==='d')t.today=0;else t.dayRem=Math.max(0,t.total-t.done);ch=true}});if(ch)save()}
+function calc(t){
+  if(t.type==='d'){var ac=t.rest.indexOf(new Date().getDay())<0,gq=ac?t.goal:0;return{routine:1,rest:!ac,q:gq,did:t.today,todo:Math.max(0,gq-t.today),rem:0,d:0,w:0,pct:gq?Math.min(100,Math.round(t.today/gq*100)):0}}
+  var rem=Math.max(0,t.total-t.done),d=dleft(t.due),w=d<0?0:wdays(t),rest=t.rest.indexOf(new Date().getDay())>=0;
+  var q=rem===0&&t.dayRem===0?0:(d<0||w===0)?t.dayRem:rest?0:Math.ceil(t.dayRem/w);
+  var did=Math.max(0,t.dayRem-rem);
+  return{rem:rem,d:d,w:w,rest:rest,q:q,did:did,todo:Math.min(rem,Math.max(0,q-did)),pct:Math.round(Math.min(t.done,t.total)/t.total*100)};
+}
+function stats(){var q=0,dn=0,n=0,c=0;S.tasks.forEach(function(t){var k=calc(t);if(k.q>0){n++;q+=k.q;dn+=Math.min(k.did,k.q);if(k.todo===0)c++}});return{q:q,dn:dn,n:n,c:c,pct:q?Math.round(dn/q*100):0,all:n>0&&c===n}}
+
+var MS=[['first','初回記録','はじめて進捗を記録'],['daily','初のノルマ達成','1日のノルマを完了'],['s3','3日連続','3日連続でノルマ達成'],['s7','7日連続','7日連続でノルマ達成'],['s14','14日連続','14日連続でノルマ達成'],['comp','課題完了','課題を100%完了'],['rt','ルーティン初達成','毎日ルーティンの目標を達成'],['rt7','ルーティン7日継続','同じルーティンを7日連続で達成']];
+var MSX=[];for(var mn=50;mn<=500;mn+=50)MSX.push(['s'+mn,mn+'日連続','連続して'+mn+'日ノルマを達成']);MS.splice.apply(MS,[5,0].concat(MSX));
+function toast(name,ts){var e=document.createElement('div');e.className='toast';e.innerHTML='<small>MILESTONE REACHED</small><b>'+esc(name)+'</b><span>'+fdate(ts)+'</span>';$('tw').appendChild(e);setTimeout(function(){e.remove()},4300)}
+function chime(){try{T.ac=T.ac||new (window.AudioContext||window.webkitAudioContext)();var c=T.ac;if(c.state==='suspended')c.resume();var o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='sine';o.frequency.value=988;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.75)}catch(e){}}
+var fresh={};
+function ms(id){if(S.ms[id])return;var ts=S.ms[id]=Date.now(),m=MS.filter(function(x){return x[0]===id})[0];fresh[id]=1;toast(m[1],ts);if(S.snd!==false)chime();var s=document.querySelector('.sum');if(s){s.classList.remove('sw');void s.offsetWidth;s.classList.add('sw');setTimeout(function(){s.classList.remove('sw')},1600)}save()}
+function logAdd(o){o.t=Date.now();S.log.unshift(o);if(S.log.length>400)S.log.length=400}
+function markClear(){var y=addD(-1);if(S.last!==today()){S.streak=S.last===y?S.streak+1:1;S.last=today();logAdd({k:'d'});ms('daily');if(S.streak>=3)ms('s3');if(S.streak>=7)ms('s7');if(S.streak>=14)ms('s14');for(var n=50;n<=500;n+=50)if(S.streak>=n)ms('s'+n);save()}}
+
+function card(t){
+  var k=calc(t),done=k.rem===0,clr=k.q>0&&k.todo===0,col=COL[t.color]||COL.blue;
+  var dt=parse(t.due),ds=(dt.getMonth()+1)+'/'+dt.getDate()+'（'+WD[dt.getDay()]+'）';
+  var chip=done?'<span class="chip">完了</span>':k.d<0?'<span class="chip e">期限超過 '+(-k.d)+'日</span>':k.d===0?'<span class="chip e">本日締切</span>':'';
+  var left=done?'':k.d<0?'':k.d===0?'':'・あと'+k.d+'日（稼働'+k.w+'日）';
+  var body=done?'<div class="okr">'+ic('check')+'すべて完了しました</div>':
+    k.rest&&k.q===0?'<div class="q"><div class="l">今日のノルマ</div><div class="okr" style="color:var(--mt)">休みの曜日です</div></div>':
+    clr?'<div class="q"><div class="l">今日のノルマ</div><div class="okr">'+ic('check')+'達成<small>目標 '+k.q+t.unit+'</small></div></div>':
+    '<div class="q"><div class="l">今日のノルマ</div><div><span class="n">'+k.todo+'</span><span class="u">'+t.unit+'</span></div></div>';
+  var ctl=done?'':(k.todo>1?'<div class="row"><button class="m" data-a="p" data-n="'+k.todo+'" data-id="'+t.id+'">今日の分を完了（+'+k.todo+'）</button></div>':'')+
+    '<div class="row"><button data-a="p" data-n="1" data-id="'+t.id+'">+1</button><button data-a="p" data-n="5" data-id="'+t.id+'">+5</button><input type="number" inputmode="numeric" min="1" placeholder="進んだ量" aria-label="進んだ量" data-c="'+t.id+'"><button data-a="cu" data-id="'+t.id+'">クリア</button><button data-a="p" data-n="-1" data-id="'+t.id+'" aria-label="1つ取り消す">−1</button></div>';
+  return '<article class="card" style="--c:'+col+'"><div class="hd"><span class="dot"></span><div><div class="nm">'+esc(t.name)+'</div><div class="dd">締切 '+ds+left+(t.rest.length?'・休み '+t.rest.map(function(x){return WD[x]}).join(''):'')+'</div></div>'+chip+'</div>'+body+
+  '<div><div class="mt"><span>残り <b>'+k.rem+'</b> / '+t.total+t.unit+'</span><b>'+k.pct+'%</b></div><div class="pb"><i data-w="'+k.pct+'" data-id="'+t.id+'" style="width:'+(prev[t.id]||0)+'%"></i></div></div>'+ctl+
+  '<div class="ft"><button class="ib" data-a="ed" data-id="'+t.id+'" aria-label="編集">'+ic('edit',16)+'</button>'+(armed===t.id?'<button class="ib x" data-a="dl" data-id="'+t.id+'">削除する</button>':'<button class="ib" data-a="dl" data-id="'+t.id+'" aria-label="削除">'+ic('trash',16)+'</button>')+'</div></article>';
+}
+function rcard(t){
+  var k=calc(t),col=COL[t.color]||COL.blue,clr=k.q>0&&k.todo===0,id=' data-id="'+t.id+'"';
+  var act=[0,1,2,3,4,5,6].filter(function(x){return t.rest.indexOf(x)<0}),sc=(t.lastGoal===today()||t.lastGoal===addD(-1))?(t.rs||0):0;
+  var dd=(act.length===7?'毎日':act.map(function(x){return WD[x]}).join(''))+(sc?'・連続 '+sc+'日':'');
+  var body=k.rest&&k.q===0?'<div class="q"><div class="l">今日の目標</div><div class="okr" style="color:var(--mt)">お休みの曜日です</div></div>':
+    clr?'<div class="q"><div class="l">今日の目標</div><div class="okr">'+ic('check')+'達成<small>'+k.did+' / '+k.q+t.unit+'</small></div></div>':
+    '<div class="q"><div class="l">今日の目標</div><div><span class="n">'+k.todo+'</span><span class="u">'+t.unit+'</span></div></div>';
+  var step=k.q>1?'<div class="row"><button data-a="p" data-n="1"'+id+'>+1</button><button data-a="p" data-n="5"'+id+'>+5</button><input type="number" inputmode="numeric" min="1" placeholder="進んだ量" aria-label="進んだ量" data-c="'+t.id+'"><button data-a="cu"'+id+'>クリア</button><button data-a="p" data-n="-1"'+id+' aria-label="1つ取り消す">−1</button></div>':(k.q===1&&k.did>0?'<div class="row"><button data-a="p" data-n="-1"'+id+'>取り消す</button></div>':'');
+  var ctl=(k.todo>0?'<div class="row"><button class="m" data-a="p" data-n="'+k.todo+'"'+id+'>'+(k.q===1?'完了にする':'今日の分を完了（+'+k.todo+'）')+'</button></div>':'')+step;
+  return '<article class="card" style="--c:'+col+'"><div class="hd"><span class="dot"></span><div><div class="nm">'+esc(t.name)+'</div><div class="dd">'+dd+'</div></div><span class="chip">ルーティン</span></div>'+body+
+  (k.q>0?'<div><div class="mt"><span>今日 <b>'+k.did+'</b> / '+k.q+t.unit+'</span><b>'+k.pct+'%</b></div><div class="pb"><i data-w="'+k.pct+'" data-id="'+t.id+'" style="width:'+(prev[t.id]||0)+'%"></i></div></div>':'')+ctl+
+  '<div class="ft"><button class="ib" data-a="ed"'+id+' aria-label="編集">'+ic('edit',16)+'</button>'+(armed===t.id?'<button class="ib x" data-a="dl"'+id+'>削除する</button>':'<button class="ib" data-a="dl"'+id+' aria-label="削除">'+ic('trash',16)+'</button>')+'</div></article>';
+}
+var cy=new Date().getFullYear(),cmo=new Date().getMonth(),sel=today(),bfId='';
+function recAdd(d,t,n,q){var r=S.rec[d]||(S.rec[d]={}),e=r[t.id]||(r[t.id]={n:0,q:0,nm:t.name,u:t.unit});e.n=Math.max(0,e.n+n);e.nm=t.name;e.u=t.unit;if(q>0)e.q=q;if(e.n===0)delete r[t.id];if(!Object.keys(r).length)delete S.rec[d]}
+function dayRate(d){var r=S.rec[d];if(!r)return -1;var sn=0,sq=0,sc=0;Object.keys(r).forEach(function(i){var e=r[i];sn+=e.n;if(e.q>0){sq+=e.q;sc+=Math.min(e.n,e.q)}});return sq>0?sc/sq:(sn>0?.5:-1)}
+function backfill(d,id,n){
+  var t=find(id);if(!t||!n)return;
+  if(d===today()){prog(id,n);return}
+  var r=S.rec[d]&&S.rec[d][id],cur=r?r.n:0;if(n<0)n=-Math.min(cur,-n);if(!n)return;
+  if(t.type==='d'){t.done=Math.max(0,t.done+n);recAdd(d,t,n,t.rest.indexOf(parse(d).getDay())<0?t.goal:0)}
+  else{var was=t.total-t.done;t.done=Math.min(t.total,Math.max(0,t.done+n));var ch=was-(t.total-t.done);if(!ch)return;t.dayRem=Math.max(t.total-t.done,t.dayRem-ch);recAdd(d,t,ch,0)}
+  if(n>0)ms('first');if(t.type!=='d'&&t.total-t.done===0)ms('comp');
+  save();render();
+}
+function sampleRec(ts){
+  var rc={};
+  for(var i=1;i<=16;i++){
+    var d=addD(-i),dw=parse(d).getDay();
+    ts.forEach(function(t,k){
+      var v=(i*7+k*5)%6,e=null;
+      if(t.type==='d'){if(t.rest.indexOf(dw)>=0||v===0)return;e={n:v>=2?t.goal:Math.max(1,Math.round(t.goal/2)),q:t.goal,nm:t.name,u:t.unit}}
+      else if(v>1){var q=Math.max(1,Math.round(t.total/16));e={n:v>=4?q:Math.max(1,Math.round(q*.6)),q:q,nm:t.name,u:t.unit}}
+      if(e){(rc[d]=rc[d]||{})[t.id]=e}
+    });
+  }
+  return rc;
+}
+function calHtml(){
+  var dim=new Date(cy,cmo+1,0).getDate(),off=new Date(cy,cmo,1).getDay(),td=today(),h='';
+  h+='<div class="ch"><button class="ib" data-n="-1" aria-label="前の月">'+ic('chevl')+'</button><b>'+cy+'年'+(cmo+1)+'月</b><button class="ib" data-n="1" aria-label="次の月">'+ic('chevr')+'</button></div><div class="cg">'+WD.map(function(w){return '<span class="cw">'+w+'</span>'}).join('');
+  for(var i=0;i<off;i++)h+='<span></span>';
+  for(var d=1;d<=dim;d++){var ds=cy+'-'+pad(cmo+1)+'-'+pad(d),r=dayRate(ds),lv=r<0?0:r>=1?4:r>=.67?3:r>=.34?2:1;
+    h+='<button class="cd l'+lv+(ds===sel?' sel':'')+(ds===td?' td':'')+'" data-d="'+ds+'"'+(ds>td?' disabled':'')+'><span>'+d+'</span></button>'}
+  h+='</div><div class="lgd"><span>低</span><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>高</span></div>';
+  var rr=S.rec[sel]||{},ids=Object.keys(rr),rt=dayRate(sel),sd=parse(sel);
+  h+='<div class="dh"><b>'+(sd.getMonth()+1)+'/'+sd.getDate()+'（'+WD[sd.getDay()]+'）</b><span>'+(rt<0?'記録なし':'達成率 '+Math.round(rt*100)+'%')+'</span></div>';
+  h+=ids.length?'<ul class="lg">'+ids.map(function(i){var e=rr[i];return '<li><div>'+esc(e.nm)+'</div><b>'+e.n+esc(e.u||'')+(e.q>0?' <small>/ '+e.q+'</small>':'')+'</b></li>'}).join('')+'</ul>':'<div class="empty" style="padding:22px">この日の記録はありません</div>';
+  if(S.tasks.length){if(!find(bfId))bfId=S.tasks[0].id;
+    h+='<h4>この日に記録を追加</h4><div class="row"><select id="bft" aria-label="項目">'+S.tasks.map(function(t){return '<option value="'+t.id+'"'+(t.id===bfId?' selected':'')+'>'+esc(t.name)+'</option>'}).join('')+'</select><input id="bfn" type="number" inputmode="numeric" placeholder="進んだ量" aria-label="進んだ量"><button id="bfb">追加</button></div>'}
+  return h;
+}
+function fdate(ts){var d=new Date(ts);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()}
+function recHtml(){
+  var h='<h4 style="margin-top:0">マイルストーン</h4><div class="ms">'+MS.map(function(m){var g=S.ms[m[0]];return '<div class="m1'+(g?' on':'')+(g&&fresh[m[0]]?' fx':'')+'"><span class="c">'+ic('check',14)+'</span><div><b>'+m[1]+'</b><small>'+(g?fdate(g):m[2])+'</small></div></div>'}).join('')+'</div>';
+  return h;
+  var L=S.log.filter(function(o){return o.k==='p'||o.k==='d'||o.k==='c'||o.k==='g'});
+  if(!L.length)return h+'<div class="empty">履歴はまだありません。進捗を記録するとここに残ります。</div>';
+  var cur='',open=false;
+  L.forEach(function(o){
+    var d=new Date(o.t),key=(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）';
+    if(key!==cur){if(open)h+='</ul>';h+='<h4>'+key+'</h4><ul class="lg">';cur=key;open=true}
+    var m=o.k==='d'?'<b>ノルマ達成</b>':o.k==='c'?'課題完了：'+esc(o.name):o.k==='g'?'ルーティン達成：'+esc(o.name):esc(o.name)+'　<b>'+(o.n>0?'+':'−')+Math.abs(o.n)+esc(o.u||'')+'</b>';
+    h+='<li><time>'+pad(d.getHours())+':'+pad(d.getMinutes())+'</time><div>'+m+'</div></li>';
+  });
+  return h+'</ul>';
+}
+function render(){
+  roll();
+  var st=stats();
+  $('fg').style.strokeDashoffset=175.93*(1-st.pct/100);$('pc').textContent=st.pct+'%';
+  $('cl').innerHTML=st.n?st.c+'<small>/ '+st.n+' 項目</small>':'<small>'+(S.tasks.length?'ノルマなし':'課題を追加')+'</small>';
+  if(st.all)markClear();
+  var sv=(S.last===today()||S.last===addD(-1))?S.streak:0;$('sk').textContent=sv;var nl=[3,7,14,50,100,150,200,250,300,350,400,450,500].filter(function(x){return x>sv})[0];$('nx').textContent=nl?'次の目標 '+nl+'日連続まで あと'+(nl-sv)+'日':'連続記録の目標をすべて達成';
+  var sums={},order=[];S.tasks.forEach(function(t){if(t.done>0){if(!(t.unit in sums)){sums[t.unit]=0;order.push(t.unit)}sums[t.unit]+=t.type==='d'?t.done:Math.min(t.done,t.total)}});
+  $('tot').innerHTML=order.length?order.map(function(u){return sums[u]+'<span>'+u+'</span>'}).join(''):'<span style="margin:0">0</span>';
+  var rk=function(t,k){return t.type==='d'?(k.todo===0?1:0):(k.rem===0?2:(k.q>0&&k.todo===0)?1:0)};
+  var arr=S.tasks.filter(function(t){return flt==='a'||(flt==='d')===(t.type==='d')}).sort(function(a,b){var ta=a.type==='d'?1:0,tb=b.type==='d'?1:0;if(ta!==tb)return ta-tb;var ra=rk(a,calc(a)),rb=rk(b,calc(b));if(ra!==rb)return ra-rb;var da=a.due||'',db=b.due||'';return da<db?-1:da>db?1:0});
+  var lh='',lt=null;arr.forEach(function(t){var ty=t.type==='d'?'d':'n';if(flt==='a'&&ty!==lt&&arr.some(function(x){return (x.type==='d')!==(ty==='d')}))lh+='<h4>'+(ty==='d'?'毎日ルーティン':'締切あり')+'</h4>';lt=ty;lh+=ty==='d'?rcard(t):card(t)});
+  $('list').innerHTML=arr.length?lh:'<div class="empty">項目がありません。「追加」から登録してください。</div>';
+  $('rec').innerHTML=recHtml();if(view==='r')fresh={};
+  $('list').hidden=view!=='t';$('rec').hidden=view!=='r';$('cal').hidden=view!=='c';$('smp').hidden=!S.sample;if(view==='c')$('cal').innerHTML=calHtml();$('flt').hidden=view!=='t';[].forEach.call($('flt').children,function(b){b.setAttribute('aria-pressed',b.dataset.f===flt)});
+  [].forEach.call($('seg').children,function(b){b.setAttribute('aria-pressed',b.dataset.v===view)});
+  requestAnimationFrame(function(){requestAnimationFrame(function(){document.querySelectorAll('.pb i[data-id]').forEach(function(e){e.style.width=e.dataset.w+'%';prev[e.dataset.id]=+e.dataset.w})})});
+  wasClear=st.all;$('thBtn').innerHTML=ic(curDark()?'sun':'moon');
+}
+function curDark(){var r=document.documentElement.dataset.theme;return r?r==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches}
+function setTheme(v){if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
+function find(id){return S.tasks.filter(function(t){return t.id===id})[0]}
+function prog(id,n){
+  var t=find(id);if(!t||!n)return;
+  if(t.type==='d'){var b0=t.today;t.today=Math.max(0,t.today+n);var rl=t.today-b0;t.done=Math.max(0,t.done+rl);if(rl){recAdd(today(),t,rl,calc(t).q);logAdd({k:'p',name:t.name,n:rl,u:t.unit});if(rl>0){ms('first');if(b0<t.goal&&t.today>=t.goal&&t.lastGoal!==today()){t.rs=t.lastGoal===addD(-1)?(t.rs||0)+1:1;t.lastGoal=today();logAdd({k:'g',name:t.name});ms('rt');if(t.rs>=7)ms('rt7')}}}save();render();return}
+  var was=t.total-t.done;t.done=Math.min(t.total,Math.max(0,t.done+n));var rem=t.total-t.done,real=was-rem;
+  if(rem>t.dayRem)t.dayRem=rem;
+  if(real){recAdd(today(),t,real,calc(t).q);logAdd({k:'p',name:t.name,n:real,u:t.unit});if(real>0)ms('first');if(was>0&&rem===0){logAdd({k:'c',name:t.name});ms('comp')}}
+  save();render();
+}
+function resetAll(t){S.tasks=t;S.streak=0;S.last='';S.ms={};S.log=[];S.rec=t.length?sampleRec(t):{};S.sample=t.length>0;prev={};save()}
+
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;var a=b.dataset.a,id=b.dataset.id;
+  if(a==='p')prog(id,parseInt(b.dataset.n,10));
+  else if(a==='cu'){var i=document.querySelector('input[data-c="'+id+'"]'),v=parseInt(i.value,10);v>=1?prog(id,v):i.focus()}
+  else if(a==='ed')openM(id);
+  else if(a==='dl'){if(armed===id){armed='';S.tasks=S.tasks.filter(function(t){return t.id!==id});save();render()}else{armed=id;render();setTimeout(function(){if(armed===id){armed='';render()}},3000)}}
+});
+$('list').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.dataset.c){var v=parseInt(e.target.value,10);if(v>=1)prog(e.target.dataset.c,v)}});
+$('seg').addEventListener('click',function(e){var b=e.target.closest('[data-v]');if(b){view=b.dataset.v;render()}});
+$('flt').addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;render()}});
+$('cal').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.n){cmo+=+b.dataset.n;if(cmo<0){cmo=11;cy--}if(cmo>11){cmo=0;cy++}render()}
+  else if(b.dataset.d){sel=b.dataset.d;render()}
+  else if(b.id==='bfb'){var v=parseInt($('bfn').value,10);if(!v||!$('bft').value)return;bfId=$('bft').value;backfill(sel,bfId,v)}
+});
+$('cal').addEventListener('change',function(e){if(e.target.id==='bft')bfId=e.target.value});
+$('cal').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='bfn')$('bfb').click()});
+$('thBtn').addEventListener('click',function(){var v=curDark()?'light':'dark';S.theme=v;setTheme(v);save();render()});
+
+/* settings */
+function armBtn(b,label,fn){b.addEventListener('click',function(){if(b.dataset.on){delete b.dataset.on;b.textContent=label;fn()}else{b.dataset.on=1;b.textContent='もう一度押して実行';setTimeout(function(){if(b.dataset.on){delete b.dataset.on;b.textContent=label}},3000)}})}
+armBtn($('rs'),'サンプルデータに戻す',function(){resetAll(samples());render();$('sd').close()});
+armBtn($('rc'),'全データを削除',function(){resetAll([]);render();$('sd').close()});
+function sndUI(){$('sn').textContent='マイルストーン演出音：'+(S.snd?'あり':'なし');$('sn').setAttribute('aria-checked',S.snd?'true':'false')}
+$('sn').addEventListener('click',function(){S.snd=!S.snd;save();sndUI();if(S.snd)chime()});
+$('stBtn').addEventListener('click',function(){sndUI();$('sd').showModal()});
+$('smpb').addEventListener('click',function(){resetAll([]);render()});
+$('sx').addEventListener('click',function(){$('sd').close()});
+
+/* modal */
+$('mu').innerHTML=UN.map(function(u){return'<option>'+u+'</option>'}).join('');
+function chips(){
+  $('mr').innerHTML=WD.map(function(w,i){return'<button type="button" data-r="'+i+'" aria-pressed="'+(selR.indexOf(i)>=0)+'">'+w+'</button>'}).join('');
+  $('mc').innerHTML=Object.keys(COL).map(function(k){return'<button type="button" data-k="'+k+'" aria-label="'+k+'" aria-pressed="'+(selC===k)+'" style="background:'+COL[k]+'"></button>'}).join('');
+}
+$('mr').addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(!b)return;var i=+b.dataset.r,p=selR.indexOf(i);p>=0?selR.splice(p,1):selR.push(i);chips()});
+$('mc').addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;selC=b.dataset.k;chips()});
+function openM(id){
+  ed=id||null;var t=id?find(id):null;
+  $('dh').textContent=t?'項目を編集':'項目を追加';
+  mty=t&&t.type==='d'?'d':'n';$('mn').value=t?t.name:'';$('mt').value=t?(mty==='d'?t.goal:t.total):'';$('mu').value=t?t.unit:'ページ';$('md2').value=t&&t.due?t.due:addD(7);$('ty').hidden=!!t;
+  selR=t?(mty==='d'?[0,1,2,3,4,5,6].filter(function(x){return t.rest.indexOf(x)<0}):t.rest.slice()):[];selC=t?t.color:'blue';$('er').textContent='';setTy(mty,!!t);chips();$('dg').showModal();
+}
+function setTy(ty,keep){
+  mty=ty;var d=ty==='d';
+  [].forEach.call($('ty').children,function(b){b.setAttribute('aria-pressed',b.dataset.t===ty)});
+  $('lmn').textContent=d?'ルーティン名':'課題・教科名';$('lmt').textContent=d?'1日の目標量':'総量';$('lrs').textContent=d?'実施する曜日':'除外する曜日';
+  $('fdue').hidden=d;$('mn').placeholder=d?'例：英語音読':'例：数学ワーク';
+  if(!keep){selR=d?[0,1,2,3,4,5,6]:[];$('mt').value=d?'1':'';$('mu').value=d?'回':'ページ';chips()}
+}
+$('ty').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b)setTy(b.dataset.t,false)});
+$('addBtn').addEventListener('click',function(){openM()});
+$('mx').addEventListener('click',function(){$('dg').close()});
+$('ms').addEventListener('click',function(){
+  var name=$('mn').value.trim(),total=parseInt($('mt').value,10),due=$('md2').value,unit=$('mu').value;
+  var dd=mty==='d',m=!name?'名前を入力してください':!(total>=1)?(dd?'目標量は1以上の数字で入力してください':'総量は1以上の数字で入力してください'):dd&&!selR.length?'実施する曜日を1つ以上選んでください':!dd&&!due?'締切日を選んでください':'';
+  if(m){$('er').textContent=m;return}
+  if(dd){var rs=[0,1,2,3,4,5,6].filter(function(x){return selR.indexOf(x)<0});if(ed){var u=find(ed);u.name=name;u.unit=unit;u.goal=total;u.rest=rs;u.color=selC}else S.tasks.push(mkd(name,total,unit,rs,selC))}
+  else if(ed){var t=find(ed);t.name=name;t.unit=unit;t.due=due;t.rest=selR.slice();t.color=selC;
+    if(total!==t.total){t.total=total;t.done=Math.min(t.done,total);t.dayRem=total-t.done}}
+  else S.tasks.push(mk(name,total,0,unit,due,selR.slice(),selC));
+  save();$('dg').close();render();
+});
+
+/* timer */
+var T={len:1500,left:1500,end:0,run:false,iv:0,ac:null};
+function tfmt(s){return pad(Math.floor(s/60))+':'+pad(s%60)}
+function tshow(){$('tt').textContent=tfmt(Math.ceil(T.left));$('tb').style.width=(100*(1-T.left/T.len))+'%';$('ts').textContent=T.run?'一時停止':'開始';document.title=T.run?tfmt(Math.ceil(T.left))+' - Quota':'Quota'}
+function tone(){try{var c=T.ac,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='sine';o.frequency.value=660;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+1.7)}catch(e){}}
+function tstop(){T.run=false;clearInterval(T.iv)}
+$('tmBtn').addEventListener('click',function(){$('tm').classList.toggle('on')});
+$('tx').addEventListener('click',function(){$('tm').classList.remove('on')});
+$('md').addEventListener('click',function(e){var b=e.target.closest('[data-m]');if(!b)return;tstop();T.len=T.left=+b.dataset.m;[].forEach.call($('md').children,function(x){x.classList.toggle('on',x===b)});tshow()});
+$('tr').addEventListener('click',function(){tstop();T.left=T.len;tshow()});
+$('ts').addEventListener('click',function(){
+  if(T.run){T.left=Math.max(0,(T.end-Date.now())/1000);tstop();tshow();return}
+  try{T.ac=T.ac||new (window.AudioContext||window.webkitAudioContext)();if(T.ac.state==='suspended')T.ac.resume()}catch(e){}
+  T.run=true;T.end=Date.now()+T.left*1000;
+  T.iv=setInterval(function(){T.left=Math.max(0,(T.end-Date.now())/1000);if(T.left<=0){tstop();T.left=T.len;tone()}tshow()},250);tshow();
+});
+
+document.querySelectorAll('[data-ic]').forEach(function(e){e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic,e.classList.contains('add')?16:18)||'')});
+load();setTheme(S.theme);render();tshow();
+setInterval(function(){if(!$('dg').open&&!$('sd').open&&view!=='c')render()},60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('dg').open&&!$('sd').open&&view!=='c')render()});
+})();
+</script>
+</body>
+</html>
